@@ -228,6 +228,33 @@ def test_delete_param_removes_ros_param_and_redis_entry(node, client, redis):
     assert redis.get('severe', None) is None
 
 
+def test_set_param_keeps_params_that_only_share_the_name_prefix(
+    node, client, redis
+):
+    client.set_param('vise', {"pose": [1, 2, 3]})
+    client.set_param('vise_6_in', {"pose": [4, 5, 6]})
+
+    success = client.set_param('vise', {"pose": [7, 8, 9]})
+
+    assert success is True
+    assert redis['vise/pose'] == [7, 8, 9]
+    assert redis['vise_6_in/pose'] == [4, 5, 6]
+
+
+def test_delete_param_keeps_params_that_only_share_the_name_prefix(
+    node, client, redis
+):
+    client.set_param('gripper', {"pose": [1, 2, 3]})
+    client.set_param('gripper_long', {"pose": [4, 5, 6]})
+
+    success = client.delete_param('gripper')
+
+    assert success is True
+    assert redis.get('gripper/pose', None) is None
+    assert rospy.get_param('gripper_long/pose') == [4, 5, 6]
+    assert redis['gripper_long/pose'] == [4, 5, 6]
+
+
 @pytest.mark.dependency(
     depends=[
         'test_set_param_service_overwrites_sub_keys_in_ros_param',
