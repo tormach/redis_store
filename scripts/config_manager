@@ -221,6 +221,11 @@ class ConfigManager(ConfigBase):
             rospy.loginfo(f"name: {name}, value: {val}, filename: {filename}")
 
     @staticmethod
+    def _is_key_or_sub_key(key, param_name):
+        """True for param_name itself and its sub keys, not for keys that only share its prefix."""
+        return key == param_name or key.startswith(param_name + '/')
+
+    @staticmethod
     def _normalize_key(key):
         if key.endswith('/'):
             key = key[:-1]
@@ -259,7 +264,7 @@ class ConfigManager(ConfigBase):
         values = self._split_data(param_name, data)
         # delete any local sub keys
         for key in list(self._local.keys()):
-            if key.startswith(param_name):
+            if self._is_key_or_sub_key(key, param_name):
                 del self._local[key]
         # update with new values
         for key, value in values:
@@ -329,7 +334,7 @@ class ConfigManager(ConfigBase):
             deleted = True
 
         for key in list(self._local.keys()):
-            if key.startswith(param_name):
+            if self._is_key_or_sub_key(key, param_name):
                 if not deleted:
                     rospy.logdebug(
                         f"Deleting param {param_name} from local db."
